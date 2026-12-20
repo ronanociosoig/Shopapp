@@ -207,9 +207,57 @@ jobs:
           path: build-results/snapshot-diffs
           destination: snapshot-diffs
 
+  # Branch coverage of the logic this change adds or modifies (ADR-0016). Builds the
+  # vendored swift-coverage (tools/swift-coverage), then runs scripts/check-coverage.sh,
+  # which tests only the modules whose Swift sources changed since origin/main. Code this
+  # change doesn't touch is not checked, so pre-existing gaps don't fail the build.
+  coverage-changed-logic:
+    macos:
+      xcode: <<pipeline.parameters.xcode_version>>
+    resource_class: <<pipeline.parameters.global_resource_class>>
+    steps:
+      - checkout
+
+      - run:
+          name: Fetch main as the diff base
+          command: git fetch origin main
+
+      - restore_cache:
+          keys:
+            - swift-coverage-v1-{{ checksum "tools/swift-coverage/Package.resolved" }}
+
+      - run:
+          name: Build swift-coverage
+          command: swift build -c release --package-path tools/swift-coverage
+
+      - save_cache:
+          key: swift-coverage-v1-{{ checksum "tools/swift-coverage/Package.resolved" }}
+          paths:
+            - tools/swift-coverage/.build
+
+      - run:
+          name: Install XcodeGen and generate ShopApp.xcodeproj
+          command: |
+            brew install xcodegen
+            xcodegen generate
+
+      - run:
+          name: Check branch coverage of changed logic
+          command: |
+            set -o pipefail
+            mkdir -p build-results
+            COVERAGE_BASE=origin/main \
+            COVERAGE_DESTINATION='platform=iOS Simulator,name=<<pipeline.parameters.iphone_device>>,OS=<<pipeline.parameters.iphone_os>>' \
+            scripts/check-coverage.sh | tee build-results/coverage.txt
+
+      - store_artifacts:
+          path: build-results/coverage.txt
+          destination: coverage
+
 workflows:
   build-test:
     jobs:
       - check-dependency-graph
       - architecture-rules
       - build-and-test
+      - coverage-changed-logic

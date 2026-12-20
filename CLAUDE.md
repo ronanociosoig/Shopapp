@@ -169,6 +169,29 @@ XCUITest is reserved for things that genuinely need a real app process (deep lin
 notifications, system permission dialogs) — if a screen's state can be set by mutating a model
 property, it gets a snapshot test, not an XCUITest.
 
+## Test coverage
+
+### Rule: every logic branch a change adds or modifies must be reached by its module's tests
+
+Each `if`, `guard`, `switch` case, loop body, `catch`, and ternary or `??` alternative that a change
+adds or modifies must be run by its module's test scheme. Run `scripts/check-coverage.sh` before
+opening a PR. CI runs the same check against `origin/main` and fails if a changed branch is not
+reached.
+
+Do not lower a threshold, exclude a file, or delete a test to make the check pass. If a branch is
+intentionally untested, annotate it with `// swift-coverage:ignore-branch` directly above the
+statement, or `// swift-coverage:ignore` above a whole declaration, and say why in the comment.
+
+Why: a line percentage counts a statement as covered once it runs, so an untested `default:` or a
+failing `if` barely moves it. `SearchView.FiltersView`'s category checkmark is the example: its
+33 Search tests pass, and the branch never runs. See ADR-0016.
+
+### Rule: a change that adds logic adds its test in the same change
+
+A new module needs a `<Name>Tests.xcscheme` under `.swiftpm/xcode/xcshareddata/xcschemes/` before
+the check can measure its logic. Code under `Features/<Name>/App` is micro-app code, is not compiled
+into a test target, and is not checked.
+
 ## Known gaps (see README "Areas for improvement" for detail)
 
 - `AppModel.init`'s cross-module wiring (`onAddToCart`, `onOrderPlaced`, `onRepeatOrder`,
