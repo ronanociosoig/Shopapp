@@ -180,6 +180,13 @@ public final class CheckoutModel {
         path.append(.orderOptions(address))
     }
 
+    /// The Address screen's Continue action. Does nothing while no saved
+    /// address is selected.
+    func submitSelectedAddress() {
+        guard let address = selectedAddress else { return }
+        submitAddress(address)
+    }
+
     /// Shared first step for every deep link that lands past Address: pushes
     /// `.address` then `.orderOptions`, the same way an ordinary user
     /// reaching that step through the funnel would, and returns the

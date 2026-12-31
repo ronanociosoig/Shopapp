@@ -4,7 +4,13 @@ import DesignSystem
 
 struct AddressFormView: View {
     let model: CheckoutModel
-    @State private var searchText = ""
+    @State private var searchText: String
+
+    /// `searchText` seeds the search field, so a test can render a filtered list.
+    init(model: CheckoutModel, searchText: String = "") {
+        self.model = model
+        _searchText = State(initialValue: searchText)
+    }
 
     var body: some View {
         Group {
@@ -112,9 +118,7 @@ struct AddressFormView: View {
         VStack(spacing: 12) {
             Divider()
             PrimaryButton(Strings.continueButton) {
-                if let address = model.selectedAddress {
-                    model.submitAddress(address)
-                }
+                model.submitSelectedAddress()
             }
             .disabled(model.selectedAddress == nil)
             .padding(.horizontal)

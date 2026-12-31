@@ -9,7 +9,14 @@ struct PaymentEntryView: View {
     @State private var cardNumber   = ""
     @State private var expiry       = ""
     @State private var cvv          = ""
-    @State private var isSubmitting = false
+    @State private var isSubmitting: Bool
+
+    /// `isSubmitting` seeds the in-flight state, so a test can render it.
+    init(model: CheckoutModel, address: ShippingAddress, isSubmitting: Bool = false) {
+        self.model = model
+        self.address = address
+        _isSubmitting = State(initialValue: isSubmitting)
+    }
 
     var body: some View {
         Form {
